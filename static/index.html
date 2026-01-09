@@ -1,0 +1,794 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>EasyFFmpeg - 可视化多媒体处理平台</title>
+    <meta name="description" content="让 FFmpeg 变得简单易用的可视化多媒体处理平台">
+    <link rel="stylesheet" href="/static/css/style.css">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+</head>
+
+<body>
+    <div class="app-container">
+        <!-- 侧边栏 -->
+        <aside class="sidebar">
+            <div class="sidebar-header">
+                <div class="logo">
+                    <span class="logo-icon">🎬</span>
+                    <span class="logo-text">EasyFFmpeg</span>
+                </div>
+            </div>
+
+            <nav class="sidebar-nav">
+                <a href="#" class="nav-item active" data-page="convert">
+                    <span class="nav-icon">🔄</span>
+                    <span class="nav-text">格式转换</span>
+                </a>
+                <a href="#" class="nav-item" data-page="trim">
+                    <span class="nav-icon">✂️</span>
+                    <span class="nav-text">视频裁剪</span>
+                </a>
+                <a href="#" class="nav-item" data-page="audio">
+                    <span class="nav-icon">🔊</span>
+                    <span class="nav-text">音频处理</span>
+                </a>
+                <a href="#" class="nav-item" data-page="filters">
+                    <span class="nav-icon">🎨</span>
+                    <span class="nav-text">滤镜效果</span>
+                </a>
+                <a href="#" class="nav-item" data-page="merge">
+                    <span class="nav-icon">🔗</span>
+                    <span class="nav-text">视频合并</span>
+                </a>
+                <a href="#" class="nav-item" data-page="subtitle">
+                    <span class="nav-icon">📝</span>
+                    <span class="nav-text">字幕处理</span>
+                </a>
+                <a href="#" class="nav-item" data-page="batch">
+                    <span class="nav-icon">📦</span>
+                    <span class="nav-text">批量处理</span>
+                </a>
+                <a href="#" class="nav-item" data-page="advanced">
+                    <span class="nav-icon">⚙️</span>
+                    <span class="nav-text">高级模式</span>
+                </a>
+
+                <div class="nav-divider"></div>
+
+                <a href="#" class="nav-item" data-page="presets">
+                    <span class="nav-icon">📋</span>
+                    <span class="nav-text">预设管理</span>
+                </a>
+                <a href="#" class="nav-item" data-page="tasks">
+                    <span class="nav-icon">📊</span>
+                    <span class="nav-text">任务队列</span>
+                </a>
+            </nav>
+
+            <div class="sidebar-footer">
+                <div class="ffmpeg-status" id="ffmpegStatus">
+                    <span class="status-dot"></span>
+                    <span class="status-text">检测中...</span>
+                </div>
+            </div>
+        </aside>
+
+        <!-- 主内容区 -->
+        <main class="main-content">
+            <!-- 页面标题 -->
+            <header class="page-header">
+                <h1 id="pageTitle">格式转换</h1>
+                <p id="pageDesc">将视频或音频转换为其他格式</p>
+            </header>
+
+            <!-- 转换页面 -->
+            <div class="page-content" id="convertPage">
+                <!-- 文件上传区 -->
+                <section class="card upload-section">
+                    <h2 class="card-title">📁 输入文件</h2>
+                    <div class="upload-area" id="uploadArea">
+                        <div class="upload-placeholder" id="uploadPlaceholder">
+                            <span class="upload-icon">📤</span>
+                            <p>拖拽文件到这里，或 <button class="btn-link" id="selectFileBtn">选择文件</button></p>
+                            <p class="upload-hint">支持 MP4, MKV, AVI, MOV, MP3, WAV 等格式</p>
+                        </div>
+                        <div class="upload-progress hidden" id="uploadProgress">
+                            <div class="progress-ring">
+                                <svg viewBox="0 0 100 100">
+                                    <circle class="progress-ring-bg" cx="50" cy="50" r="45" />
+                                    <circle class="progress-ring-fill" cx="50" cy="50" r="45" id="progressRing" />
+                                </svg>
+                                <span class="progress-percent" id="progressPercent">0%</span>
+                            </div>
+                            <p class="upload-status" id="uploadStatus">正在上传...</p>
+                        </div>
+                        <input type="file" id="fileInput" hidden accept="video/*,audio/*,image/*">
+                    </div>
+
+                    <!-- 文件信息 -->
+                    <div class="file-info hidden" id="fileInfo">
+                        <div class="file-preview">
+                            <video id="videoPreview" controls hidden></video>
+                            <audio id="audioPreview" controls hidden></audio>
+                        </div>
+                        <div class="file-meta">
+                            <div class="meta-header">
+                                <h3 id="fileName">文件名</h3>
+                                <button class="btn btn-small btn-secondary" id="changeFileBtn">更换文件</button>
+                            </div>
+                            <div class="meta-grid">
+                                <div class="meta-section">
+                                    <h4>基本信息</h4>
+                                    <div class="meta-row">
+                                        <span class="meta-label">格式</span>
+                                        <span class="meta-value" id="fileFormat">-</span>
+                                    </div>
+                                    <div class="meta-row">
+                                        <span class="meta-label">时长</span>
+                                        <span class="meta-value" id="fileDuration">-</span>
+                                    </div>
+                                    <div class="meta-row">
+                                        <span class="meta-label">大小</span>
+                                        <span class="meta-value" id="fileSize">-</span>
+                                    </div>
+                                    <div class="meta-row">
+                                        <span class="meta-label">总比特率</span>
+                                        <span class="meta-value" id="fileBitrate">-</span>
+                                    </div>
+                                </div>
+                                <div class="meta-section" id="videoMetaSection">
+                                    <h4>视频轨道</h4>
+                                    <div class="meta-row">
+                                        <span class="meta-label">编码</span>
+                                        <span class="meta-value" id="videoCodecInfo">-</span>
+                                    </div>
+                                    <div class="meta-row">
+                                        <span class="meta-label">分辨率</span>
+                                        <span class="meta-value" id="fileResolution">-</span>
+                                    </div>
+                                    <div class="meta-row">
+                                        <span class="meta-label">帧率</span>
+                                        <span class="meta-value" id="videoFps">-</span>
+                                    </div>
+                                    <div class="meta-row">
+                                        <span class="meta-label">像素格式</span>
+                                        <span class="meta-value" id="videoPixFmt">-</span>
+                                    </div>
+                                </div>
+                                <div class="meta-section" id="audioMetaSection">
+                                    <h4>音频轨道</h4>
+                                    <div class="meta-row">
+                                        <span class="meta-label">编码</span>
+                                        <span class="meta-value" id="audioCodecInfo">-</span>
+                                    </div>
+                                    <div class="meta-row">
+                                        <span class="meta-label">采样率</span>
+                                        <span class="meta-value" id="audioSampleRate">-</span>
+                                    </div>
+                                    <div class="meta-row">
+                                        <span class="meta-label">声道</span>
+                                        <span class="meta-value" id="audioChannels">-</span>
+                                    </div>
+                                    <div class="meta-row">
+                                        <span class="meta-label">比特率</span>
+                                        <span class="meta-value" id="audioBitrateInfo">-</span>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </section>
+
+                <!-- 输出设置 -->
+                <section class="card settings-section">
+                    <h2 class="card-title">⚙️ 输出设置</h2>
+
+                    <!-- 预设选择 -->
+                    <div class="preset-bar">
+                        <span class="preset-label">快速预设：</span>
+                        <div class="preset-buttons" id="presetButtons">
+                            <button class="preset-btn active" data-preset="web-h264">Web H.264</button>
+                            <button class="preset-btn" data-preset="high-quality">高质量 H.265</button>
+                            <button class="preset-btn" data-preset="audio-mp3">提取音频</button>
+                            <button class="preset-btn" data-preset="gif">GIF 动图</button>
+                            <button class="preset-btn" data-preset="fast-copy">快速复制</button>
+                        </div>
+                    </div>
+
+                    <div class="settings-grid">
+                        <!-- 视频设置 -->
+                        <div class="settings-group">
+                            <h3 class="group-title">视频</h3>
+
+                            <div class="form-group">
+                                <label for="outputFormat">输出格式</label>
+                                <select id="outputFormat" class="form-select">
+                                    <option value="mp4">MP4</option>
+                                    <option value="mkv">MKV</option>
+                                    <option value="avi">AVI</option>
+                                    <option value="webm">WebM</option>
+                                    <option value="mov">MOV</option>
+                                    <option value="gif">GIF</option>
+                                </select>
+                            </div>
+
+                            <div class="form-group">
+                                <label for="videoCodec">视频编码</label>
+                                <select id="videoCodec" class="form-select">
+                                    <option value="">自动</option>
+                                    <option value="libx264">H.264 (libx264)</option>
+                                    <option value="libx265">H.265 (libx265)</option>
+                                    <option value="libvpx-vp9">VP9</option>
+                                    <option value="copy">复制 (不重编码)</option>
+                                </select>
+                            </div>
+
+                            <div class="form-group">
+                                <label for="resolution">分辨率</label>
+                                <select id="resolution" class="form-select">
+                                    <option value="">保持原始</option>
+                                    <option value="1920x1080">1080p (1920×1080)</option>
+                                    <option value="1280x720">720p (1280×720)</option>
+                                    <option value="854x480">480p (854×480)</option>
+                                    <option value="640x360">360p (640×360)</option>
+                                </select>
+                            </div>
+
+                            <div class="form-group">
+                                <label for="videoBitrate">视频比特率</label>
+                                <select id="videoBitrate" class="form-select">
+                                    <option value="">自动</option>
+                                    <option value="8M">8 Mbps (高质量)</option>
+                                    <option value="4M">4 Mbps (标准)</option>
+                                    <option value="2M">2 Mbps (网络)</option>
+                                    <option value="1M">1 Mbps (低质量)</option>
+                                </select>
+                            </div>
+
+                            <div class="form-group">
+                                <label for="fps">帧率</label>
+                                <select id="fps" class="form-select">
+                                    <option value="">保持原始</option>
+                                    <option value="60">60 fps</option>
+                                    <option value="30">30 fps</option>
+                                    <option value="24">24 fps</option>
+                                    <option value="15">15 fps</option>
+                                </select>
+                            </div>
+
+                            <div class="form-group">
+                                <label for="aspectRatio">宽高比</label>
+                                <select id="aspectRatio" class="form-select">
+                                    <option value="">保持原始</option>
+                                    <option value="16:9">16:9 (宽屏)</option>
+                                    <option value="4:3">4:3 (标准)</option>
+                                    <option value="1:1">1:1 (正方形)</option>
+                                    <option value="9:16">9:16 (竖屏)</option>
+                                    <option value="21:9">21:9 (超宽)</option>
+                                </select>
+                            </div>
+                        </div>
+
+                        <!-- 音频设置 -->
+                        <div class="settings-group">
+                            <h3 class="group-title">音频</h3>
+
+                            <div class="form-group">
+                                <label for="audioCodec">音频编码</label>
+                                <select id="audioCodec" class="form-select">
+                                    <option value="">自动</option>
+                                    <option value="aac">AAC</option>
+                                    <option value="libmp3lame">MP3</option>
+                                    <option value="libopus">Opus</option>
+                                    <option value="flac">FLAC (无损)</option>
+                                    <option value="copy">复制 (不重编码)</option>
+                                </select>
+                            </div>
+
+                            <div class="form-group">
+                                <label for="audioBitrate">音频比特率</label>
+                                <select id="audioBitrate" class="form-select">
+                                    <option value="">自动</option>
+                                    <option value="320k">320 kbps (高质量)</option>
+                                    <option value="256k">256 kbps</option>
+                                    <option value="192k">192 kbps (标准)</option>
+                                    <option value="128k">128 kbps</option>
+                                </select>
+                            </div>
+
+                            <div class="form-group">
+                                <label for="sampleRate">采样率</label>
+                                <select id="sampleRate" class="form-select">
+                                    <option value="">保持原始</option>
+                                    <option value="48000">48000 Hz</option>
+                                    <option value="44100">44100 Hz</option>
+                                    <option value="22050">22050 Hz</option>
+                                </select>
+                            </div>
+
+                            <div class="form-group">
+                                <label for="audioChannels">声道</label>
+                                <select id="audioChannels" class="form-select">
+                                    <option value="">保持原始</option>
+                                    <option value="1">单声道 (Mono)</option>
+                                    <option value="2">立体声 (Stereo)</option>
+                                    <option value="6">5.1 环绕声</option>
+                                </select>
+                            </div>
+
+                            <div class="form-group checkbox-group">
+                                <label class="checkbox-label">
+                                    <input type="checkbox" id="noVideo">
+                                    <span>禁用视频 (仅提取音频)</span>
+                                </label>
+                            </div>
+
+                            <div class="form-group checkbox-group">
+                                <label class="checkbox-label">
+                                    <input type="checkbox" id="noAudio">
+                                    <span>禁用音频 (静音视频)</span>
+                                </label>
+                            </div>
+
+                            <div class="form-group checkbox-group">
+                                <label class="checkbox-label">
+                                    <input type="checkbox" id="noSubtitle">
+                                    <span>禁用字幕 (移除字幕轨道)</span>
+                                </label>
+                            </div>
+                        </div>
+
+                        <!-- 时间设置 -->
+                        <div class="settings-group">
+                            <h3 class="group-title">时间</h3>
+
+                            <div class="form-group">
+                                <label for="startTime">开始时间</label>
+                                <input type="text" id="startTime" class="form-input" placeholder="00:00:00">
+                            </div>
+
+                            <div class="form-group">
+                                <label for="duration">持续时长</label>
+                                <input type="text" id="duration" class="form-input" placeholder="留空为全部">
+                            </div>
+                        </div>
+                    </div>
+                </section>
+
+                <!-- 命令预览 -->
+                <section class="card command-section">
+                    <h2 class="card-title">
+                        💻 命令预览
+                        <button class="btn-icon" id="copyCommandBtn" title="复制命令">📋</button>
+                    </h2>
+                    <div class="command-preview" id="commandPreview">
+                        <code>请先选择输入文件...</code>
+                    </div>
+                </section>
+
+                <!-- 操作按钮 -->
+                <section class="action-section">
+                    <button class="btn btn-primary btn-large" id="startConvertBtn" disabled>
+                        <span class="btn-icon">▶️</span>
+                        <span>开始转换</span>
+                    </button>
+                </section>
+            </div>
+
+            <!-- 任务队列页面 -->
+            <div class="page-content hidden" id="tasksPage">
+                <section class="card">
+                    <div class="card-header">
+                        <h2 class="card-title">任务列表</h2>
+                        <button class="btn btn-secondary btn-small" id="clearTasksBtn">清除已完成</button>
+                    </div>
+
+                    <div class="task-list" id="taskList">
+                        <div class="empty-state">
+                            <span class="empty-icon">📭</span>
+                            <p>暂无任务</p>
+                        </div>
+                    </div>
+                </section>
+            </div>
+
+            <!-- 高级模式页面 -->
+            <div class="page-content hidden" id="advancedPage">
+                <section class="card">
+                    <h2 class="card-title">⌨️ 自定义 FFmpeg 命令</h2>
+                    <p class="card-desc">直接输入完整的 FFmpeg 命令行，适合高级用户</p>
+
+                    <div class="form-group">
+                        <label>输入文件路径</label>
+                        <input type="text" id="advInputFile" class="form-input" placeholder="/path/to/input.mp4">
+                    </div>
+
+                    <div class="form-group">
+                        <label>FFmpeg 参数</label>
+                        <textarea id="customCommand" class="form-textarea" rows="4"
+                            placeholder="-c:v libx264 -crf 23 -c:a aac -b:a 128k"></textarea>
+                    </div>
+
+                    <div class="form-group">
+                        <label>输出文件路径</label>
+                        <input type="text" id="advOutputFile" class="form-input" placeholder="/path/to/output.mp4">
+                    </div>
+
+                    <div class="command-preview" id="advCommandPreview" style="margin-bottom: 16px;">
+                        <code>ffmpeg -i [输入文件] [参数] [输出文件]</code>
+                    </div>
+
+                    <button class="btn btn-primary" id="runCustomBtn">执行命令</button>
+                </section>
+            </div>
+
+            <!-- 视频裁剪页面 -->
+            <div class="page-content hidden" id="trimPage">
+                <section class="card">
+                    <h2 class="card-title">✂️ 视频时间裁剪</h2>
+                    <p class="card-desc">按时间段裁剪视频，精确到秒</p>
+
+                    <div class="trim-notice"
+                        style="background: var(--info-bg); padding: 12px 16px; border-radius: var(--radius-sm); margin-bottom: 20px; color: var(--info);">
+                        💡 提示：请先在"格式转换"页面上传视频文件
+                    </div>
+
+                    <div class="settings-grid" style="grid-template-columns: repeat(2, 1fr);">
+                        <div class="form-group">
+                            <label>开始时间</label>
+                            <input type="text" id="trimStartTime" class="form-input" placeholder="00:00:00"
+                                value="00:00:00">
+                            <small style="color: var(--text-muted);">格式：时:分:秒 或 秒数</small>
+                        </div>
+                        <div class="form-group">
+                            <label>结束时间</label>
+                            <input type="text" id="trimEndTime" class="form-input" placeholder="00:00:30">
+                            <small style="color: var(--text-muted);">留空则到视频结尾</small>
+                        </div>
+                    </div>
+
+                    <div class="form-group checkbox-group">
+                        <label class="checkbox-label">
+                            <input type="checkbox" id="trimFastMode" checked>
+                            <span>快速模式（不重新编码，可能不精确）</span>
+                        </label>
+                    </div>
+
+                    <button class="btn btn-primary" id="startTrimBtn">
+                        <span class="btn-icon">✂️</span>
+                        <span>开始裁剪</span>
+                    </button>
+                </section>
+            </div>
+
+            <!-- 音频处理页面 -->
+            <div class="page-content hidden" id="audioPage">
+                <section class="card">
+                    <h2 class="card-title">🔊 音频处理</h2>
+                    <p class="card-desc">提取、转换或调整音频</p>
+
+                    <div class="audio-actions"
+                        style="display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 16px; margin-bottom: 24px;">
+                        <div class="action-card"
+                            style="padding: 20px; background: var(--bg-input); border-radius: var(--radius-md); text-align: center; cursor: pointer; border: 2px solid transparent; transition: all 0.2s;"
+                            data-action="extract">
+                            <span style="font-size: 32px; display: block; margin-bottom: 8px;">🎵</span>
+                            <strong>提取音频</strong>
+                            <p style="font-size: 12px; color: var(--text-muted); margin-top: 4px;">从视频中提取音频轨道</p>
+                        </div>
+                        <div class="action-card"
+                            style="padding: 20px; background: var(--bg-input); border-radius: var(--radius-md); text-align: center; cursor: pointer; border: 2px solid transparent; transition: all 0.2s;"
+                            data-action="convert">
+                            <span style="font-size: 32px; display: block; margin-bottom: 8px;">🔄</span>
+                            <strong>格式转换</strong>
+                            <p style="font-size: 12px; color: var(--text-muted); margin-top: 4px;">MP3, AAC, FLAC 等互转
+                            </p>
+                        </div>
+                        <div class="action-card"
+                            style="padding: 20px; background: var(--bg-input); border-radius: var(--radius-md); text-align: center; cursor: pointer; border: 2px solid transparent; transition: all 0.2s;"
+                            data-action="volume">
+                            <span style="font-size: 32px; display: block; margin-bottom: 8px;">🔉</span>
+                            <strong>音量调节</strong>
+                            <p style="font-size: 12px; color: var(--text-muted); margin-top: 4px;">放大或缩小音量</p>
+                        </div>
+                    </div>
+
+                    <div class="audio-settings" style="display: none;" id="audioSettings">
+                        <div class="settings-grid" style="grid-template-columns: repeat(2, 1fr);">
+                            <div class="form-group">
+                                <label>输出格式</label>
+                                <select id="audioOutputFormat" class="form-select">
+                                    <option value="mp3">MP3</option>
+                                    <option value="aac">AAC</option>
+                                    <option value="flac">FLAC</option>
+                                    <option value="wav">WAV</option>
+                                    <option value="ogg">OGG</option>
+                                </select>
+                            </div>
+                            <div class="form-group">
+                                <label>音频比特率</label>
+                                <select id="audioOutputBitrate" class="form-select">
+                                    <option value="320k">320 kbps</option>
+                                    <option value="256k">256 kbps</option>
+                                    <option value="192k" selected>192 kbps</option>
+                                    <option value="128k">128 kbps</option>
+                                </select>
+                            </div>
+                        </div>
+
+                        <div class="form-group" id="volumeControl" style="display: none;">
+                            <label>音量调节</label>
+                            <div style="display: flex; align-items: center; gap: 12px;">
+                                <input type="range" id="volumeSlider" min="0" max="300" value="100" style="flex: 1;">
+                                <span id="volumeValue" style="min-width: 50px; text-align: right;">100%</span>
+                            </div>
+                        </div>
+
+                        <button class="btn btn-primary" id="startAudioBtn">
+                            <span class="btn-icon">🔊</span>
+                            <span>开始处理</span>
+                        </button>
+                    </div>
+                </section>
+            </div>
+
+            <!-- 滤镜页面 -->
+            <div class="page-content hidden" id="filtersPage">
+                <section class="card">
+                    <h2 class="card-title">🎨 视频滤镜</h2>
+                    <p class="card-desc">为视频添加各种效果</p>
+
+                    <div class="filter-grid"
+                        style="display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 12px; margin-bottom: 24px;">
+                        <label class="filter-item"
+                            style="display: flex; align-items: center; gap: 8px; padding: 12px; background: var(--bg-input); border-radius: var(--radius-sm); cursor: pointer;">
+                            <input type="checkbox" data-filter="hflip">
+                            <span>↔️ 水平翻转</span>
+                        </label>
+                        <label class="filter-item"
+                            style="display: flex; align-items: center; gap: 8px; padding: 12px; background: var(--bg-input); border-radius: var(--radius-sm); cursor: pointer;">
+                            <input type="checkbox" data-filter="vflip">
+                            <span>↕️ 垂直翻转</span>
+                        </label>
+                        <label class="filter-item"
+                            style="display: flex; align-items: center; gap: 8px; padding: 12px; background: var(--bg-input); border-radius: var(--radius-sm); cursor: pointer;">
+                            <input type="checkbox" data-filter="transpose=1">
+                            <span>🔃 顺时针旋转90°</span>
+                        </label>
+                        <label class="filter-item"
+                            style="display: flex; align-items: center; gap: 8px; padding: 12px; background: var(--bg-input); border-radius: var(--radius-sm); cursor: pointer;">
+                            <input type="checkbox" data-filter="transpose=2">
+                            <span>🔄 逆时针旋转90°</span>
+                        </label>
+                        <label class="filter-item"
+                            style="display: flex; align-items: center; gap: 8px; padding: 12px; background: var(--bg-input); border-radius: var(--radius-sm); cursor: pointer;">
+                            <input type="checkbox" data-filter="negate">
+                            <span>🎭 反色</span>
+                        </label>
+                        <label class="filter-item"
+                            style="display: flex; align-items: center; gap: 8px; padding: 12px; background: var(--bg-input); border-radius: var(--radius-sm); cursor: pointer;">
+                            <input type="checkbox" data-filter="eq=saturation=0">
+                            <span>⬛ 黑白</span>
+                        </label>
+                    </div>
+
+                    <div class="form-group">
+                        <label>亮度调节</label>
+                        <div style="display: flex; align-items: center; gap: 12px;">
+                            <input type="range" id="brightnessSlider" min="-1" max="1" step="0.1" value="0"
+                                style="flex: 1;">
+                            <span id="brightnessValue" style="min-width: 40px; text-align: right;">0</span>
+                        </div>
+                    </div>
+
+                    <div class="form-group">
+                        <label>对比度调节</label>
+                        <div style="display: flex; align-items: center; gap: 12px;">
+                            <input type="range" id="contrastSlider" min="0" max="2" step="0.1" value="1"
+                                style="flex: 1;">
+                            <span id="contrastValue" style="min-width: 40px; text-align: right;">1.0</span>
+                        </div>
+                    </div>
+
+                    <div class="form-group">
+                        <label>饱和度调节</label>
+                        <div style="display: flex; align-items: center; gap: 12px;">
+                            <input type="range" id="saturationSlider" min="0" max="3" step="0.1" value="1"
+                                style="flex: 1;">
+                            <span id="saturationValue" style="min-width: 40px; text-align: right;">1.0</span>
+                        </div>
+                    </div>
+
+                    <div class="command-preview" id="filterCommandPreview" style="margin: 16px 0;">
+                        <code>选择滤镜后显示命令预览...</code>
+                    </div>
+
+                    <button class="btn btn-primary" id="applyFiltersBtn">
+                        <span class="btn-icon">🎨</span>
+                        <span>应用滤镜</span>
+                    </button>
+                </section>
+            </div>
+
+            <!-- 预设管理页面 -->
+            <div class="page-content hidden" id="presetsPage">
+                <section class="card">
+                    <h2 class="card-title">📋 预设管理</h2>
+                    <p class="card-desc">管理和使用常用的转换配置</p>
+
+                    <div class="preset-list" id="presetList" style="display: grid; gap: 12px;">
+                        <!-- 预设项将通过 JS 动态生成 -->
+                    </div>
+                </section>
+            </div>
+
+            <!-- 视频合并页面 -->
+            <div class="page-content hidden" id="mergePage">
+                <section class="card">
+                    <h2 class="card-title">🔗 视频合并</h2>
+                    <p class="card-desc">将多个视频文件拼接合并为一个</p>
+
+                    <div class="merge-files" id="mergeFileList" style="margin-bottom: 20px;">
+                        <div class="empty-state" style="padding: 24px;">
+                            <span class="empty-icon">📂</span>
+                            <p>添加要合并的视频文件</p>
+                        </div>
+                    </div>
+
+                    <div style="display: flex; gap: 12px; margin-bottom: 20px;">
+                        <button class="btn btn-secondary" id="addMergeFileBtn">
+                            <span>+ 添加文件</span>
+                        </button>
+                        <button class="btn btn-secondary" id="clearMergeFilesBtn">
+                            <span>清空列表</span>
+                        </button>
+                    </div>
+
+                    <input type="file" id="mergeFileInput" hidden accept="video/*" multiple>
+
+                    <div class="form-group">
+                        <label>输出格式</label>
+                        <select id="mergeOutputFormat" class="form-select">
+                            <option value="mp4">MP4</option>
+                            <option value="mkv">MKV</option>
+                            <option value="avi">AVI</option>
+                        </select>
+                    </div>
+
+                    <button class="btn btn-primary" id="startMergeBtn" disabled>
+                        <span class="btn-icon">🔗</span>
+                        <span>开始合并</span>
+                    </button>
+                </section>
+            </div>
+
+            <!-- 字幕处理页面 -->
+            <div class="page-content hidden" id="subtitlePage">
+                <section class="card">
+                    <h2 class="card-title">📝 字幕处理</h2>
+                    <p class="card-desc">嵌入、提取或转换字幕文件</p>
+
+                    <div class="subtitle-actions"
+                        style="display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 16px; margin-bottom: 24px;">
+                        <div class="action-card subtitle-action"
+                            style="padding: 20px; background: var(--bg-input); border-radius: var(--radius-md); text-align: center; cursor: pointer; border: 2px solid transparent;"
+                            data-action="embed">
+                            <span style="font-size: 32px; display: block; margin-bottom: 8px;">📥</span>
+                            <strong>嵌入字幕</strong>
+                            <p style="font-size: 12px; color: var(--text-muted); margin-top: 4px;">将 SRT/ASS 字幕烧录到视频</p>
+                        </div>
+                        <div class="action-card subtitle-action"
+                            style="padding: 20px; background: var(--bg-input); border-radius: var(--radius-md); text-align: center; cursor: pointer; border: 2px solid transparent;"
+                            data-action="extract">
+                            <span style="font-size: 32px; display: block; margin-bottom: 8px;">📤</span>
+                            <strong>提取字幕</strong>
+                            <p style="font-size: 12px; color: var(--text-muted); margin-top: 4px;">从视频中提取字幕轨道</p>
+                        </div>
+                        <div class="action-card subtitle-action"
+                            style="padding: 20px; background: var(--bg-input); border-radius: var(--radius-md); text-align: center; cursor: pointer; border: 2px solid transparent;"
+                            data-action="convert">
+                            <span style="font-size: 32px; display: block; margin-bottom: 8px;">🔄</span>
+                            <strong>格式转换</strong>
+                            <p style="font-size: 12px; color: var(--text-muted); margin-top: 4px;">SRT、ASS、VTT 互转</p>
+                        </div>
+                    </div>
+
+                    <div class="subtitle-settings hidden" id="subtitleSettings">
+                        <div class="trim-notice"
+                            style="background: var(--info-bg); padding: 12px 16px; border-radius: var(--radius-sm); margin-bottom: 20px; color: var(--info);">
+                            💡 提示：请先在"格式转换"页面上传视频文件
+                        </div>
+
+                        <div class="form-group" id="subtitleFileGroup">
+                            <label>字幕文件</label>
+                            <div style="display: flex; gap: 12px;">
+                                <input type="text" id="subtitleFilePath" class="form-input" placeholder="选择字幕文件..."
+                                    readonly>
+                                <button class="btn btn-secondary" id="selectSubtitleBtn">选择</button>
+                            </div>
+                            <input type="file" id="subtitleFileInput" hidden accept=".srt,.ass,.vtt,.sub">
+                        </div>
+
+                        <div class="form-group" id="subtitleOutputFormat" style="display: none;">
+                            <label>输出格式</label>
+                            <select id="subtitleFormat" class="form-select">
+                                <option value="srt">SRT</option>
+                                <option value="ass">ASS</option>
+                                <option value="vtt">VTT</option>
+                            </select>
+                        </div>
+
+                        <button class="btn btn-primary" id="startSubtitleBtn">
+                            <span class="btn-icon">📝</span>
+                            <span>开始处理</span>
+                        </button>
+                    </div>
+                </section>
+            </div>
+
+            <!-- 批量处理页面 -->
+            <div class="page-content hidden" id="batchPage">
+                <section class="card">
+                    <h2 class="card-title">📦 批量处理</h2>
+                    <p class="card-desc">对多个文件应用相同的转换设置</p>
+
+                    <div class="batch-files" id="batchFileList" style="margin-bottom: 20px;">
+                        <div class="empty-state" style="padding: 24px;">
+                            <span class="empty-icon">📂</span>
+                            <p>添加要批量处理的文件</p>
+                        </div>
+                    </div>
+
+                    <div style="display: flex; gap: 12px; margin-bottom: 24px;">
+                        <button class="btn btn-secondary" id="addBatchFilesBtn">
+                            <span>+ 添加文件</span>
+                        </button>
+                        <button class="btn btn-secondary" id="clearBatchFilesBtn">
+                            <span>清空列表</span>
+                        </button>
+                    </div>
+
+                    <input type="file" id="batchFileInput" hidden accept="video/*,audio/*" multiple>
+
+                    <div class="settings-grid" style="grid-template-columns: repeat(2, 1fr); margin-bottom: 24px;">
+                        <div class="form-group">
+                            <label>输出格式</label>
+                            <select id="batchOutputFormat" class="form-select">
+                                <option value="mp4">MP4</option>
+                                <option value="mkv">MKV</option>
+                                <option value="mp3">MP3</option>
+                                <option value="aac">AAC</option>
+                            </select>
+                        </div>
+                        <div class="form-group">
+                            <label>应用预设</label>
+                            <select id="batchPreset" class="form-select">
+                                <option value="">不使用预设</option>
+                                <option value="web-h264">Web H.264</option>
+                                <option value="high-quality">高质量 H.265</option>
+                                <option value="audio-mp3">提取音频</option>
+                            </select>
+                        </div>
+                    </div>
+
+                    <button class="btn btn-primary btn-large" id="startBatchBtn" disabled style="width: 100%;">
+                        <span class="btn-icon">🚀</span>
+                        <span>开始批量处理 (0 个文件)</span>
+                    </button>
+                </section>
+            </div>
+        </main>
+    </div>
+
+    <!-- Toast 消息 -->
+    <div class="toast-container" id="toastContainer"></div>
+
+    <script src="/static/js/api.js"></script>
+    <script src="/static/js/app.js"></script>
+</body>
+
+</html>
