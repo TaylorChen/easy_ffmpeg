@@ -1,5 +1,7 @@
 # EasyFFmpeg
 
+[English](README_EN.md) | **中文**
+
 > 🎬 让 FFmpeg 变得简单易用的可视化多媒体处理平台
 
 [![Python](https://img.shields.io/badge/Python-3.9+-blue.svg)](https://python.org)
